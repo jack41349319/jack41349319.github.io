@@ -97,6 +97,7 @@
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         <span id="uiCurrentDateTime" class="inline-flex items-center px-2.5 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium border border-slate-700 whitespace-nowrap" aria-live="polite"></span>
+        <span id="uiVisitCount" class="inline-flex items-center px-2.5 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium border border-slate-700 whitespace-nowrap" aria-live="polite"></span>
         <!-- Language Switcher Icon Button -->
         <button id="btnLangToggle" type="button" title="切換中文 / English" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium border border-blue-500/60 transition">
           <i data-lucide="languages" class="w-4 h-4 text-blue-400"></i>
@@ -308,6 +309,7 @@
         headerSubtitle: "資料來源：異常客訴資料夾（2026 年度｜6 家供應商｜9 件異常事件｜26 張現場實拍佐證）",
         langToggleLabel: "EN",
         langToggleTitle: "Switch to English",
+        visitCount: n => `瀏覽次數 ${n}`,
         exportCsv: "匯出 CSV",
         resetFilters: "重置篩選",
         kpiTotalLabel: "篩選事件總數",
@@ -365,6 +367,7 @@
         headerSubtitle: "Source: Quality Complaints Folder (2026 | 6 Suppliers | 9 Quality Incidents | 26 On-Site Evidence Photos)",
         langToggleLabel: "繁體中文",
         langToggleTitle: "切換回繁體中文",
+        visitCount: n => `Page views ${n}`,
         exportCsv: "Export CSV",
         resetFilters: "Reset Filters",
         kpiTotalLabel: "Filtered Incidents",
@@ -957,6 +960,20 @@
     let chartCategory = null;
     let chartMonthly = null;
 
+    function recordPageVisit() {
+      const storageKey = "edxSupplierDashboardLocalViews";
+      try {
+        const previous = Number.parseInt(localStorage.getItem(storageKey) || "0", 10);
+        const next = Number.isFinite(previous) && previous >= 0 ? previous + 1 : 1;
+        localStorage.setItem(storageKey, String(next));
+        return next;
+      } catch (error) {
+        return 1;
+      }
+    }
+
+    const pageVisitCount = recordPageVisit();
+
     function t() {
       return I18N[state.lang];
     }
@@ -1052,6 +1069,7 @@
       document.getElementById("uiHeaderSubtitle").textContent = L.headerSubtitle;
       document.getElementById("uiLangLabel").textContent = L.langToggleLabel;
       document.getElementById("btnLangToggle").title = L.langToggleTitle;
+      document.getElementById("uiVisitCount").textContent = L.visitCount(pageVisitCount);
       document.getElementById("uiExportCsv").textContent = L.exportCsv;
       document.getElementById("uiResetFilters").textContent = L.resetFilters;
 
