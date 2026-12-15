@@ -301,10 +301,10 @@
         actionHeading: "改善與處置對策",
         photoSectionHeading: n => `現場異常照片說明插圖（共 ${n} 張，點擊放大）`,
         photoTag: i => `圖 ${i}`,
-        tableHeaders: ["編號", "供應商", "日期", "事件類型", "客戶 / 單號", "產品品項", "異常項目", "狀態", "實拍"],
+        tableHeaders: ["編號", "供應商", "首件通報日", "事件類型", "客戶 / 單號", "產品品項", "異常項目", "狀態", "實拍"],
         lbCaptionBadge: "照片說明",
         lbCounter: (i, n) => `第 ${i} / ${n} 張實拍照片`,
-        detailDateLabel: "發現日期：",
+        detailDateLabel: "首件通報日：",
         detailPhotoHeading: "現場照片說明插圖（點擊可放大）",
         toastNoData: "目前沒有可匯出的資料",
         toastExported: n => `已匯出 ${n} 筆異常事件 CSV`,
@@ -358,10 +358,10 @@
         actionHeading: "Corrective & Containment Actions",
         photoSectionHeading: n => `Annotated Inspection Photos (${n} ${n === 1 ? "photo" : "photos"} — click to zoom)`,
         photoTag: i => `Photo ${i}`,
-        tableHeaders: ["ID", "Supplier", "Date", "Incident Type", "Customer / Order", "Product", "Defect Summary", "Status", "Photos"],
+        tableHeaders: ["ID", "Supplier", "First Report Date", "Incident Type", "Customer / Order", "Product", "Defect Summary", "Status", "Photos"],
         lbCaptionBadge: "Photo Caption",
         lbCounter: (i, n) => `Photo ${i} of ${n}`,
-        detailDateLabel: "Detected Date: ",
+        detailDateLabel: "First Report Date: ",
         detailPhotoHeading: "Annotated Inspection Photos (click to zoom)",
         toastNoData: "No records available to export",
         toastExported: n => `Exported ${n} incident records to CSV`,
@@ -541,7 +541,7 @@
           status: "改善樣品已核可 (待量產更換庫存)",
           description: "法國客戶 BAERT 客訴螺絲過短無法組裝且移動時整體前傾易倒；回查白雞廠 EDX77743 庫存 50 組及 2023 年 EDX77745 庫存 68 組均出現相同套筒組裝不良，已全面暫停出貨隔離。",
           rootCause: "標準螺絲（1/4\"×2\"，50.8mm）規格無誤，主因為黑色尼龍塑膠套件開口實測僅 17.69mm（低於 18.0mm）導致鐵管無法完全卡入套筒、螺絲露出牙長不足；另架體前傾亦因僅附板手未搭配起子固定鎖緊所致。",
-          action: "11/26 商裕行寄送改善新套件樣品（實測 18.38mm）獲品保核可；核定規格須維持 18.0~18.30mm 以上，進料須抽驗尺寸＋實裝確認牙長，舊不良套件隔離報廢，新單 260415 依新標準執行並待量產後更換庫存與補件。"
+          action: "11/26 商裕行寄送改善新套件樣品（實測 18.38mm）獲品保核可；核定規格須維持 18.00～18.30mm，進料須抽驗尺寸＋實裝確認牙長，舊不良套件隔離報廢，新單 260415 依新標準執行並待量產後更換庫存與補件。"
         },
         "en-AU": {
           customer: "BAERT",
@@ -551,7 +551,7 @@
           status: "Revised Sample Approved (Awaiting Mass-Prod Swap)",
           description: "French customer BAERT reported screws appearing too short to assemble and the drying rack leaning forward and tipping when moved. Internal checks confirmed identical sleeve fitment issues across 50 sets of EDX77743 and 68 sets of 2023-stock EDX77745 at the Baiji plant; all affected stock has been quarantined.",
           rootCause: "Standard 1/4\" × 2\" (50.8 mm) screws were within specification. The root cause was undersized black nylon sleeves measuring 17.69 mm (below the 18.0 mm minimum), preventing steel tubes from seating fully and leaving insufficient thread engagement. Forward tilt was also exacerbated because only a spanner was supplied without instructing use of a screwdriver to hold the bolt tight.",
-          action: "On 26 Nov, SYH supplied revised nylon sleeve samples measuring 18.38 mm, which passed QA approval. Ongoing requirements: maintain opening ≥ 18.0–18.30 mm, perform incoming dimensional sampling plus trial assembly to verify thread protrusion, quarantine/scrap legacy defective sleeves, apply new spec to Order #260415, and replace quarantined stock once mass-produced."
+          action: "On 26 Nov, SYH supplied revised nylon sleeve samples measuring 18.38 mm, which passed QA approval. Ongoing requirements: maintain an opening of 18.00–18.30 mm, perform incoming dimensional sampling plus trial assembly to verify thread protrusion, quarantine/scrap legacy defective sleeves, apply the new specification to Order #260415, and replace quarantined stock once mass-produced."
         },
         photos: [
           {
@@ -1090,15 +1090,29 @@
     function renderCharts(filtered) {
       const L = t();
 
+      const isNarrow = window.matchMedia("(max-width: 640px)").matches;
+
       // 1. Supplier Stacked Bar
       const extCounts = SUPPLIER_KEYS.map(s => filtered.filter(e => e.supplier === s && e.eventType === "國外客戶客訴").length);
       const intCounts = SUPPLIER_KEYS.map(s => filtered.filter(e => e.supplier === s && e.eventType === "廠內/出貨前攔截").length);
+      const supplierLabels = SUPPLIER_KEYS.map(s => {
+        const label = supLabel(s);
+        if (!isNarrow) return label;
+        return {
+          "東幸": "東幸",
+          "商裕行": lang === "zh" ? "商裕" : "SYH",
+          "九麗元貞": lang === "zh" ? "九麗" : "Jiu Li",
+          "台利": "台利",
+          "興奕揚": lang === "zh" ? "興奕揚" : "XYY",
+          "夏慶": lang === "zh" ? "夏慶" : "Xia Qing"
+        }[s] || label;
+      });
 
       if (chartSupplier) chartSupplier.destroy();
       chartSupplier = new Chart(document.getElementById("chartSupplier"), {
         type: "bar",
         data: {
-          labels: SUPPLIER_KEYS.map(supLabel),
+          labels: supplierLabels,
           datasets: [
             { label: typeLabel("國外客戶客訴"), data: extCounts, backgroundColor: "#e11d48", borderRadius: 4 },
             { label: typeLabel("廠內/出貨前攔截"), data: intCounts, backgroundColor: "#f59e0b", borderRadius: 4 }
@@ -1115,10 +1129,10 @@
             renderAll();
           },
           plugins: {
-            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }
+            legend: { position: "bottom", labels: { boxWidth: 12, padding: isNarrow ? 5 : 10, font: { size: isNarrow ? 9 : 11 } } }
           },
           scales: {
-            x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 } } },
+            x: { stacked: true, grid: { display: false }, ticks: { maxRotation: isNarrow ? 35 : 0, minRotation: isNarrow ? 35 : 0, font: { size: isNarrow ? 9 : 10 } } },
             y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }
           }
         }
@@ -1152,7 +1166,7 @@
             renderAll();
           },
           plugins: {
-            legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 }, padding: 8 } }
+            legend: { position: "bottom", labels: { boxWidth: 10, font: { size: isNarrow ? 9 : 10 }, padding: isNarrow ? 5 : 8 } }
           }
         }
       });
