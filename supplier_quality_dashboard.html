@@ -14,6 +14,18 @@
       background-color: #f8fafc;
       color: #0f172a;
     }
+    .dashboard-header {
+      background: linear-gradient(120deg, #062a78 0%, #0756c9 35%, #1464e8 55%, #06368f 78%, #08215f 100%);
+      background-size: 300% 300%;
+      animation: royalBlueFlow 14s ease-in-out infinite;
+    }
+    @keyframes royalBlueFlow {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dashboard-header { animation: none; }
+    }
     .photo-thumb {
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
@@ -40,7 +52,7 @@
 </head>
 <body class="min-h-screen antialiased">
   <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow-sm">
+  <header class="dashboard-header sticky top-0 z-30 text-white border-b border-blue-950/60 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-transparent flex items-center justify-center shrink-0 overflow-hidden">
