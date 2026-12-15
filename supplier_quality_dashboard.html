@@ -1090,7 +1090,7 @@
     function renderCharts(filtered) {
       const L = t();
 
-      const isNarrow = window.matchMedia("(max-width: 640px)").matches;
+      const isNarrow = document.documentElement.clientWidth <= 640;
 
       // 1. Supplier Stacked Bar
       const extCounts = SUPPLIER_KEYS.map(s => filtered.filter(e => e.supplier === s && e.eventType === "國外客戶客訴").length);
