@@ -52,6 +52,7 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <span id="uiCurrentDateTime" class="inline-flex items-center px-2.5 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium border border-slate-700 whitespace-nowrap" aria-live="polite"></span>
         <!-- Language Switcher Icon Button -->
         <button id="btnLangToggle" type="button" title="切換中文 / English" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium border border-blue-500/60 transition">
           <i data-lucide="languages" class="w-4 h-4 text-blue-400"></i>
@@ -916,6 +917,23 @@
       return I18N[state.lang];
     }
 
+    function updateCurrentDateTime() {
+      const el = document.getElementById("uiCurrentDateTime");
+      if (!el) return;
+      const locale = state.lang === "zh" ? "zh-TW" : "en-AU";
+      const formatted = new Intl.DateTimeFormat(locale, {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }).format(new Date());
+      el.textContent = state.lang === "zh" ? `現在時間 ${formatted}` : `Current time ${formatted}`;
+    }
+
     function supLabel(key) {
       return SUPPLIER_LABELS[state.lang][key] || key;
     }
@@ -1559,6 +1577,8 @@
       });
 
       renderAll();
+      updateCurrentDateTime();
+      window.setInterval(updateCurrentDateTime, 1000);
     });
   </script>
 </body>
