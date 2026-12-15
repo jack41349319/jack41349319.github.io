@@ -1100,11 +1100,11 @@
         if (!isNarrow) return label;
         return {
           "東幸": "東幸",
-          "商裕行": lang === "zh" ? "商裕" : "SYH",
-          "九麗元貞": lang === "zh" ? "九麗" : "Jiu Li",
+          "商裕行": state.lang === "zh" ? "商裕" : "SYH",
+          "九麗元貞": state.lang === "zh" ? "九麗" : "Jiu Li",
           "台利": "台利",
-          "興奕揚": lang === "zh" ? "興奕揚" : "XYY",
-          "夏慶": lang === "zh" ? "夏慶" : "Xia Qing"
+          "興奕揚": state.lang === "zh" ? "興奕揚" : "XYY",
+          "夏慶": state.lang === "zh" ? "夏慶" : "Xia Qing"
         }[s] || label;
       });
 
