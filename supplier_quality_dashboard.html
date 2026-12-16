@@ -51,7 +51,7 @@
       right: 1rem;
       bottom: 0.65rem;
       z-index: 2;
-      transform: translateY(2mm);
+      transform: translateY(1.8mm);
       padding: 0;
       background: transparent;
       border: 0;
@@ -1007,7 +1007,7 @@
         hour12: false
       }).format(new Date());
       el.textContent = formatted;
-      el.style.transform = state.lang === "zh" ? "translateY(1.8mm)" : "translateY(2mm)";
+      el.style.transform = state.lang === "zh" ? "translateY(1.8mm)" : "translateY(1.6mm)";
     }
 
     function supLabel(key) {
