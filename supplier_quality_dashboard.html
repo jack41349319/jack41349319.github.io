@@ -6,6 +6,7 @@
   <title>EDX 廠商異常客訴品質事件儀表板</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
@@ -45,6 +46,12 @@
     .dashboard-header > div {
       position: relative;
       z-index: 1;
+    }
+    /* 圖1上方藍色列：游標移入方塊時僅強調該按鈕文字 */
+    .dashboard-header #uiCurrentDateTime:hover,
+    .dashboard-header #uiVisitCount:hover,
+    .dashboard-header button:hover {
+      font-weight: 700;
     }
     #uiCurrentDateTime {
       position: absolute;
@@ -93,8 +100,29 @@
     .scrollbar-thin::-webkit-scrollbar-thumb {
       background: #cbd5e1;
       border-radius: 9999px;
-    }
-  </style>
+    }    /* Pareto report styling: match the supplied executive-summary reference */
+    #paretoSection.pareto-report { background:#f8fafc; border:0; border-radius:0; padding:0 0 12px; box-shadow:none; color:#17212b; }
+    #paretoSection.pareto-report .pareto-report-header { padding:0 0 10px; margin:0 0 12px; border-color:#dbe3eb; }
+    #paretoSection.pareto-report .pareto-report-header > div:first-child > span { display:none; }
+    #paretoSection.pareto-report .pareto-report-title { font-size:clamp(1.3rem,2vw,1.7rem); letter-spacing:-.02em; }
+    #paretoSection.pareto-report .pareto-report-subtitle { font-size:.78rem; color:#64748b; }
+    #paretoSection.pareto-report .pareto-report-preview { text-align:right; }
+    #paretoSection.pareto-report .pareto-report-preview .preview-badge { display:inline-block; padding:4px 10px; border-radius:5px; background:#dbeafe; color:#1e3a8a; font-size:.78rem; font-weight:700; }
+    #paretoSection.pareto-report .pareto-report-preview .preview-en { display:block; margin-top:3px; color:#64748b; font-size:.7rem; }
+    #paretoSection.pareto-report .pareto-report-kpis { gap:12px; }
+    #paretoSection.pareto-report .pareto-report-kpis > div { background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:10px 14px 9px; box-shadow:0 2px 5px rgba(15,23,42,.10); }
+    #paretoSection.pareto-report .pareto-report-kpis [id^="paretoKpi"] { font-size:1.45rem; line-height:1.1; }
+    #paretoSection.pareto-report .pareto-report-chart { background:transparent; border:0; border-radius:0; padding:0; margin-top:8px; }
+    #paretoSection.pareto-report .pareto-report-chart, #paretoSection.pareto-report .pareto-report-chart > div, #paretoSection.pareto-report #paretoSvg { width:100% !important; max-width:100%; box-sizing:border-box; height:auto !important; aspect-ratio:1000 / 420; display:block; margin-left:auto; margin-right:auto; }
+    #paretoSection.pareto-report .pareto-report-table { width:100%; }
+    #paretoSection.pareto-report #paretoSvg text { font-size:14px !important; }
+    #paretoSection.pareto-report #paretoSvg text[font-size="13"] { font-size:15px !important; }
+    #paretoSection.pareto-report .pareto-report-chart > div { height:auto; }\n    #paretoSection.pareto-report #paretoSvg { height:auto !important; aspect-ratio:1000 / 420; }
+    #paretoSection.pareto-report .pareto-report-table { border-color:#a8b7c5; border-radius:8px; margin-top:4px; }
+    #paretoSection.pareto-report .pareto-report-table thead { background:#173f57; }
+    #paretoSection.pareto-report .pareto-report-table th,#paretoSection.pareto-report .pareto-report-table td { padding-top:6px; padding-bottom:6px; }
+    #paretoSection.pareto-report .pareto-report-insight { border-left:6px solid #4aaed0; border-radius:4px; background:#e5f3fb; padding:7px 12px; margin-top:12px; font-size:.76rem; line-height:1.45; }
+    @media (max-width:640px) { #paretoSection.pareto-report .pareto-report-preview { text-align:left; } }</style>
 </head>
 <body class="min-h-screen antialiased">
   <!-- Top Header -->
@@ -237,6 +265,82 @@
         </div>
       </div>
     </section>
+
+<!-- Pareto Analysis Section (獨立新增：異常類別雙軸柏拉圖分析) -->
+<section id="paretoSection" aria-label="Pareto Analysis" class="pareto-report bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5 card-hover">
+  <!-- Section Header -->
+  <div class="pareto-report-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-4">
+    <div class="flex items-center gap-2.5">
+      <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+      </span>
+      <div>
+        <h2 id="uiParetoTitle" class="pareto-report-title text-base sm:text-lg font-bold text-slate-900 tracking-tight">【異常類別】雙軸柏拉圖分析</h2>
+        <p id="uiParetoSubtitle" class="pareto-report-subtitle text-xs sm:text-sm text-slate-500">數據來源：異常事件統計表  ｜  總件數：10 件  ｜  類別數：5 類  ｜  雙軸 Pareto 統計分析</p>
+      </div>
+    </div>
+    <div class="pareto-report-preview self-start sm:self-center"><span id="uiParetoBadge" class="preview-badge">統計分析預覽</span><span class="preview-en">Executive Summary Preview</span></div>
+  </div>
+
+  <!-- Compact 4-Card KPI Strip -->
+  <div class="pareto-report-kpis grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div class="rounded-xl bg-slate-50/80 border border-slate-200/80 border-l-4 border-l-blue-600 p-3.5">
+      <div id="uiParetoKpi1Label" class="text-xs font-medium text-slate-500">總異常件數</div>
+      <div id="paretoKpiTotal" class="mt-1 text-xl sm:text-2xl font-bold text-blue-700">10 件</div>
+    </div>
+    <div class="rounded-xl bg-slate-50/80 border border-slate-200/80 border-l-4 border-l-cyan-600 p-3.5">
+      <div id="uiParetoKpi2Label" class="text-xs font-medium text-slate-500">異常類別數</div>
+      <div id="paretoKpiCats" class="mt-1 text-xl sm:text-2xl font-bold text-cyan-700">5 類</div>
+    </div>
+    <div class="rounded-xl bg-slate-50/80 border border-slate-200/80 border-l-4 border-l-amber-500 p-3.5">
+      <div id="uiParetoKpi3Label" class="text-xs font-medium text-slate-500">平均件數 / 類</div>
+      <div id="paretoKpiAvg" class="mt-1 text-xl sm:text-2xl font-bold text-amber-600">2.0 件</div>
+    </div>
+    <div class="rounded-xl bg-slate-50/80 border border-slate-200/80 border-l-4 border-l-rose-600 p-3.5">
+      <div id="uiParetoKpi4Label" class="text-xs font-medium text-slate-500">前三類累計佔比</div>
+      <div id="paretoKpiTop3" class="mt-1 text-xl sm:text-2xl font-bold text-rose-600">70.0%</div>
+    </div>
+  </div>
+
+  <!-- Dual-Axis Pareto Chart Canvas -->
+  <div class="pareto-report-chart rounded-xl bg-slate-50/40 border border-slate-100 p-3 sm:p-4">
+    <div class="relative w-full h-80 sm:h-96">
+      <canvas id="chartParetoCategory" style="display:none"></canvas><svg id="paretoSvg" viewBox="0 0 1000 420" role="img" aria-label="Pareto chart" style="width:100%;height:100%;display:block">
+  <rect width="1000" height="420" fill="#f8fafc"/>
+  <g font-family="Inter, Noto Sans TC, sans-serif">
+    <rect x="78" y="14" width="12" height="12" rx="2" fill="#2563eb"/><text x="97" y="25" font-size="12" fill="#334155">異常件數 (件)</text>
+    <circle cx="230" cy="20" r="5" fill="#dc2626"/><text x="244" y="25" font-size="12" fill="#334155">累計百分比 (%)</text>
+    <line x1="374" y1="20" x2="400" y2="20" stroke="#d97706" stroke-width="2" stroke-dasharray="7 5"/><text x="408" y="25" font-size="12" fill="#334155">80% 關鍵界線</text>
+    <g stroke="#dbe3eb"><line x1="76" y1="330" x2="924" y2="330"/><line x1="76" y1="260.5" x2="924" y2="260.5"/><line x1="76" y1="191" x2="924" y2="191"/><line x1="76" y1="121.5" x2="924" y2="121.5"/><line x1="76" y1="52" x2="924" y2="52"/></g>
+    <g fill="#475569" font-size="12" text-anchor="end"><text x="64" y="334">0</text><text x="64" y="264.5">1</text><text x="64" y="195">2</text><text x="64" y="125.5">3</text><text x="64" y="56">4</text></g>
+    <g fill="#991b1b" font-size="12"><text x="936" y="334">0%</text><text x="936" y="282">20%</text><text x="936" y="230">40%</text><text x="936" y="178">60%</text><text x="936" y="126">80%</text><text x="936" y="74">100%</text></g>
+    <line x1="76" y1="122" x2="924" y2="122" stroke="#d97706" stroke-width="2" stroke-dasharray="7 5"/><text x="918" y="114" text-anchor="end" fill="#b45309" font-size="12" font-weight="700">80% 關鍵界線 (Pareto 80% Rule)</text>
+    <g fill="#2563eb"><rect x="95" y="121.5" width="100" height="208.5"/><rect x="265" y="191" width="100" height="139"/><rect x="435" y="191" width="100" height="139"/><rect x="605" y="191" width="100" height="139"/><rect x="775" y="260.5" width="100" height="69.5"/></g>
+    <g fill="#fff" font-size="13" font-weight="700" text-anchor="middle"><text x="145" y="240">3 件</text><text x="145" y="258">(30.0%)</text><text x="315" y="258">2 件</text><text x="315" y="276">(20.0%)</text><text x="485" y="258">2 件</text><text x="485" y="276">(20.0%)</text><text x="655" y="258">2 件</text><text x="655" y="276">(20.0%)</text><text x="825" y="287">1 (10.0%)</text></g>
+    <polyline points="145,252 315,200 485,148 655,96 825,70" fill="none" stroke="#dc2626" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <g fill="#dc2626" stroke="#fff" stroke-width="2"><circle cx="145" cy="252" r="5"/><circle cx="315" cy="200" r="5"/><circle cx="485" cy="148" r="5"/><circle cx="655" cy="96" r="5"/><circle cx="825" cy="70" r="5"/></g>
+    <g fill="#fff" stroke="#dc2626"><rect x="115" y="218" width="60" height="22" rx="4"/><rect x="285" y="166" width="60" height="22" rx="4"/><rect x="455" y="114" width="60" height="22" rx="4"/><rect x="625" y="62" width="60" height="22" rx="4"/><rect x="795" y="36" width="60" height="22" rx="4"/></g>
+    <g fill="#b91c1c" font-size="12" font-weight="700" text-anchor="middle"><text x="145" y="233">30.0%</text><text x="315" y="181">50.0%</text><text x="485" y="129">70.0%</text><text x="655" y="77">90.0%</text><text x="825" y="51">100.0%</text></g>
+    <g fill="#1e293b" font-size="13" font-weight="600" text-anchor="middle"><text x="145" y="356">品質檢查機制</text><text x="315" y="356">生產/包裝方法</text><text x="485" y="356">模具維護</text><text x="655" y="356">工程因素</text><text x="825" y="356">環境/管理</text></g>
+    <text x="22" y="220" transform="rotate(-90 22 220)" fill="#1e3a8a" font-size="12" font-weight="700" text-anchor="middle">異常件數 (件)</text><text x="978" y="220" transform="rotate(90 978 220)" fill="#991b1b" font-size="12" font-weight="700" text-anchor="middle">累計百分比 (%)</text>
+  </g>
+</svg>
+    </div>
+  </div>
+
+  <!-- Summary Table -->
+  <div class="pareto-report-table overflow-x-auto scrollbar-thin rounded-xl border border-slate-200">
+    <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+      <thead id="paretoTableHead" class="bg-[#173f57] text-white"><tr><th class="px-4 py-2.5 font-semibold text-center">排名</th><th class="px-4 py-2.5 font-semibold text-left">異常類別</th><th class="px-4 py-2.5 font-semibold text-center">異常件數 (件)</th><th class="px-4 py-2.5 font-semibold text-center">佔比 (%)</th><th class="px-4 py-2.5 font-semibold text-center">累計件數 (件)</th><th class="px-4 py-2.5 font-semibold text-center">累計百分比 (%)</th></tr></thead><tbody id="paretoTableBody" class="divide-y divide-slate-100 bg-white"><tr><td class="px-4 py-2.5 text-center">1</td><td class="px-4 py-2.5 text-left">品質檢查機制</td><td class="px-4 py-2.5 text-center">3</td><td class="px-4 py-2.5 text-center">30.0%</td><td class="px-4 py-2.5 text-center">3</td><td class="px-4 py-2.5 text-center font-semibold text-rose-600">30.0%</td></tr><tr><td class="px-4 py-2.5 text-center">2</td><td class="px-4 py-2.5 text-left">生產/包裝方法</td><td class="px-4 py-2.5 text-center">2</td><td class="px-4 py-2.5 text-center">20.0%</td><td class="px-4 py-2.5 text-center">5</td><td class="px-4 py-2.5 text-center font-semibold text-rose-600">50.0%</td></tr><tr><td class="px-4 py-2.5 text-center">3</td><td class="px-4 py-2.5 text-left">模具維護</td><td class="px-4 py-2.5 text-center">2</td><td class="px-4 py-2.5 text-center">20.0%</td><td class="px-4 py-2.5 text-center">7</td><td class="px-4 py-2.5 text-center font-semibold text-rose-600">70.0%</td></tr><tr><td class="px-4 py-2.5 text-center">4</td><td class="px-4 py-2.5 text-left">工程因素</td><td class="px-4 py-2.5 text-center">2</td><td class="px-4 py-2.5 text-center">20.0%</td><td class="px-4 py-2.5 text-center">9</td><td class="px-4 py-2.5 text-center font-semibold text-rose-600">90.0%</td></tr><tr><td class="px-4 py-2.5 text-center">5</td><td class="px-4 py-2.5 text-left">環境/管理</td><td class="px-4 py-2.5 text-center">1</td><td class="px-4 py-2.5 text-center">10.0%</td><td class="px-4 py-2.5 text-center">10</td><td class="px-4 py-2.5 text-center font-semibold text-rose-600">100.0%</td></tr><tr class="bg-slate-100/80 font-bold text-slate-900"><td class="px-4 py-2.5 text-center">-</td><td class="px-4 py-2.5 text-left">合計</td><td class="px-4 py-2.5 text-center">10</td><td class="px-4 py-2.5 text-center">100.0%</td><td class="px-4 py-2.5 text-center">-</td><td class="px-4 py-2.5 text-center">-</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- Management Insight Bar -->
+  <div class="pareto-report-insight rounded-xl bg-blue-50/70 border border-blue-200/70 px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+    <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+    <p id="uiParetoInsight"><strong>【管理分析與改善建議】</strong> 數據顯示各異常類別分布較分散（各 10–30%／1–3 件），無單一主因；前三類累計 70%，建議同步落實品質檢驗機制與生產／包裝標準作業，並定期維護模具；目前樣本 10 件，請持續累積確認。</p>
+  </div>
+</section>
 
     <!-- Result Count Banner -->
     <div class="flex items-center justify-between">
@@ -1495,6 +1599,11 @@
       renderSupplierPills();
       renderKPIs(filtered);
       renderCharts(filtered);
+      try {
+        if (typeof window.renderParetoSection === "function") window.renderParetoSection(state.lang);
+      } catch (error) {
+        console.error('Pareto rendering failed:', error);
+      }
 
       const cardsEl = document.getElementById("cardsView");
       const tableEl = document.getElementById("tableView");
@@ -1720,6 +1829,384 @@
         }
       });
 
+// ===== 雙軸柏拉圖分析模組（自動排序、自動計算佔比與雙語同步） =====
+const PARETO_CATEGORY_DATA = [
+  { key: "品質檢查機制", en: "Quality Inspection Mechanism", count: 3 },
+  { key: "生產/包裝方法", en: "Production / Packaging Method", count: 2 },
+  { key: "模具維護", en: "Mould Maintenance", count: 2 },
+  { key: "工程因素", en: "Engineering Factors", count: 2 },
+  { key: "環境/管理", en: "Environment / Management", count: 1 }
+];
+
+const PARETO_I18N = {
+  zh: {
+    title: "【異常類別】雙軸柏拉圖分析報告",
+    subtitle: "數據來源：異常事件統計表  ｜  總件數：10 件  ｜  類別數：5 類  ｜  雙軸 Pareto 統計分析",
+    badge: "統計分析預覽",
+    kpi1: "總異常件數",
+    kpi2: "異常類別數",
+    kpi3: "平均件數 / 類",
+    kpi4: "前三類累計佔比",
+    unitCase: "件",
+    unitCat: "類",
+    barLabel: "異常件數 (件)",
+    lineLabel: "累計百分比 (%)",
+    ruleLabel: "80% 關鍵界線 (Pareto 80% Rule)",
+    yLeftTitle: "異常件數 (件)",
+    yRightTitle: "累計百分比 (%)",
+    headers: ["排名", "異常類別", "異常件數 (件)", "佔比 (%)", "累計件數 (件)", "累計百分比 (%)"],
+    totalRow: "合計",
+    insight: (top3Pct) => `<strong>【管理分析與改善建議】</strong> 目前第一順位「品質檢查機制」有 3 件（30.0%），前三類累計 <strong>${top3Pct}%</strong>；要超過 80% 門檻需納入第四類，顯示異常分布較分散，沒有單一主因。建議優先確認檢查點、抽樣頻率與放行紀錄，同步檢視生產／包裝方法及模具維護。現有樣本僅 10 件，請持續累積資料，並以 5 Why、現場查證與改善後數據確認根因，避免只依次數直接下結論。`
+  },
+  "en-AU": {
+    title: "Anomaly Category — Dual-Axis Pareto Analysis",
+    subtitle: "Incident frequency and cumulative share with the 80% Pareto threshold",
+    badge: "Executive Summary Preview",
+    kpi1: "Total Incidents",
+    kpi2: "Anomaly Categories",
+    kpi3: "Average / Category",
+    kpi4: "Top-3 Cumulative Share",
+    unitCase: "cases",
+    unitCat: "types",
+    barLabel: "Incident Count",
+    lineLabel: "Cumulative Share (%)",
+    ruleLabel: "80% Threshold (Pareto 80% Rule)",
+    yLeftTitle: "Incident Count",
+    yRightTitle: "Cumulative Share (%)",
+    headers: ["Rank", "Anomaly Category", "Incidents", "Share (%)", "Cumulative Count", "Cumulative (%)"],
+    totalRow: "Total",
+    insight: (top3Pct) => `<strong>Management Insight:</strong> Quality Inspection Mechanism ranks first with 3 cases (30.0%), while the top three categories account for <strong>${top3Pct}%</strong>. The 80% threshold is only exceeded when the fourth category is included, indicating a distributed pattern rather than one dominant cause. Prioritise inspection points, sampling frequency and release records, while reviewing production/packing methods and mould maintenance. With only 10 cases, continue collecting data and verify causes through 5 Why, on-site verification and post-improvement results before drawing firm conclusions.`
+  }
+};
+
+let paretoChartInstance = null;
+
+// 自訂 Chart.js 外掛：繪製 80% 關鍵虛線、長條內數值標籤、折線百分比膠囊標籤
+const paretoOverlayPlugin = {
+  id: "paretoOverlayPlugin",
+  afterDatasetsDraw(chart, args, pluginOptions) {
+    const options = pluginOptions || {};
+    const { ctx, chartArea, scales } = chart;
+    if (!chartArea || !scales.y || !scales.y1) return;
+
+    ctx.save();
+
+    // 1. 80% 關鍵界線
+    const y80 = scales.y1.getPixelForValue(80);
+    ctx.beginPath();
+    ctx.setLineDash([7, 5]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#d97706";
+    ctx.moveTo(chartArea.left, y80);
+    ctx.lineTo(chartArea.right, y80);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 80% 標籤
+    ctx.font = "600 12px 'Inter', 'Noto Sans TC', sans-serif";
+    ctx.fillStyle = "#b45309";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(options.ruleLabel || "80% 關鍵界線", chartArea.right - 6, y80 - 6);
+
+    // 2. 長條內白色文字標籤（件數 + 佔比）
+    const barMeta = chart.getDatasetMeta(0);
+    const barData = chart.data.datasets[0].data;
+    const total = barData.reduce((a, b) => a + b, 0) || 1;
+    barMeta.data.forEach((bar, i) => {
+      const val = barData[i];
+      const pct = ((val / total) * 100).toFixed(1);
+      const barHeight = Math.abs(bar.base - bar.y);
+      ctx.font = "600 12px 'Inter', 'Noto Sans TC', sans-serif";
+      ctx.textAlign = "center";
+      if (barHeight >= 38) {
+        ctx.fillStyle = "#ffffff";
+        ctx.textBaseline = "middle";
+        const midY = (bar.y + bar.base) / 2;
+        ctx.fillText(`${val} ${options.unitCase}`, bar.x, midY - 8);
+        ctx.fillText(`(${pct}%)`, bar.x, midY + 9);
+      } else {
+        ctx.fillStyle = "#1e3a8a";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(`${val} (${pct}%)`, bar.x, bar.y - 4);
+      }
+    });
+
+    // 3. 累計百分比膠囊標籤
+    const lineMeta = chart.getDatasetMeta(1);
+    const lineData = chart.data.datasets[1].data;
+    lineMeta.data.forEach((pt, i) => {
+      const text = `${lineData[i].toFixed(1)}%`;
+      ctx.font = "700 12px 'Inter', 'Noto Sans TC', sans-serif";
+      const textWidth = ctx.measureText(text).width;
+      const padX = 7;
+      const boxW = textWidth + padX * 2;
+      const boxH = 22;
+      const boxX = pt.x - boxW / 2;
+      // Keep the cumulative-percent capsule clear of the bar's inner value text.\r\n      // The extra clearance is especially important for the first point, whose\r\n      // red marker sits inside the first blue bar.\r\n      const boxY = Math.max(chartArea.top + 2, pt.y - boxH - (i === 0 ? 122 : 92));
+
+      // 白底紅框圓角矩形
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(boxX, boxY, boxW, boxH, 5);
+      } else {
+        ctx.rect(boxX, boxY, boxW, boxH);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#b91c1c";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, pt.x, boxY + boxH / 2 + 0.5);
+    });
+
+    ctx.restore();
+  }
+};
+
+function renderParetoSvg(rows, t) {
+  const svg = document.getElementById("paretoSvg");
+  if (!svg) return;
+  const esc = value => String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+  const W = 1000, H = 420, left = 76, right = 76, top = 42, bottom = 82;
+  const plotW = W - left - right, plotH = H - top - bottom, base = top + plotH;
+  const maxCount = Math.max(4, ...rows.map(r => r.count));
+  const slot = plotW / Math.max(rows.length, 1), barW = Math.min(96, slot * 0.56);
+  const yCount = value => base - (value / maxCount) * plotH;
+  const yPct = value => base - (value / 100) * plotH;
+  const grid = [0, 1, 2, 3, 4].map(v => {
+    const value = (maxCount / 4) * v, y = yCount(value);
+    return `<line x1="${left}" y1="${y}" x2="${W-right}" y2="${y}" stroke="#e2e8f0"/><text x="${left-12}" y="${y+4}" text-anchor="end" font-size="12" fill="#475569">${value.toFixed(0)}</text>`;
+  }).join("");
+  const rightTicks = [0, 20, 40, 60, 80, 100].map(v => `<text x="${W-right+12}" y="${yPct(v)+4}" font-size="12" fill="#991b1b">${v}%</text>`).join("");
+  const wrapLabel = name => {
+    const words = String(name).split(/(?=\/)|\s+/).filter(Boolean);
+    const lines = [];
+    let current = "";
+    for (const word of words) {
+      const joiner = word.startsWith("/") ? "" : " ";
+      const candidate = current ? `${current}${joiner}${word}` : word;
+      if (current && candidate.length > 22) {
+        lines.push(current);
+        current = word;
+      } else {
+        current = candidate;
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  };
+  const bars = rows.map((r, i) => {
+    const x = left + slot * i + (slot - barW) / 2, y = yCount(r.count), h = base-y;
+    const cx = x + barW/2, ly = yPct(r.cumPct);
+    const insideY = Math.min(base - 42, y + h/2 + 18);
+    const inside = h >= 70 ? `<text x="${cx}" y="${insideY}" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">${r.count} ${esc(t.unitCase)}</text><text x="${cx}" y="${insideY + 18}" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">(${r.share.toFixed(1)}%)</text>` : "";
+    return `<g class="pareto-item" tabindex="0" style="cursor:pointer" onclick="this.style.opacity=this.style.opacity==='0.45'?'1':'0.45'" onkeydown="if(event.key==='Enter')this.click()"><title>${esc(r.name)}：${r.count} ${esc(t.unitCase)}，累計 ${r.cumPct.toFixed(1)}%</title><rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="6" fill="#2563eb"/>${inside}<text x="${cx}" y="${y-8}" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">${r.count}</text><text x="${cx}" y="${base+24}" text-anchor="middle" font-size="13" font-weight="600" fill="#1e293b">${wrapLabel(r.name).map((line, idx) => `<tspan x="${cx}" dy="${idx === 0 ? 0 : 16}">${esc(line)}</tspan>`).join("")}</text><circle cx="${cx}" cy="${ly}" r="5" fill="#dc2626" stroke="#fff" stroke-width="2"/><rect x="${cx-30}" y="${Math.max(top,ly-60)}" width="60" height="22" rx="11" fill="#fff" stroke="#dc2626"/><text x="${cx}" y="${Math.max(top,ly-60)+15}" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">${r.cumPct.toFixed(1)}%</text></g>`;
+  }).join("");
+  const points = rows.map((r,i) => `${left + slot*i + slot/2},${yPct(r.cumPct)}`).join(" ");
+  svg.innerHTML = `<rect width="${W}" height="${H}" fill="#fff"/><g>${grid}${rightTicks}<line x1="${left}" y1="${yPct(80)}" x2="${W-right}" y2="${yPct(80)}" stroke="#d97706" stroke-width="2" stroke-dasharray="7 5"/><text x="${W-right-6}" y="${yPct(80)-8}" text-anchor="end" font-size="12" font-weight="700" fill="#b45309">${esc(t.ruleLabel)}</text><line x1="${left}" y1="${base}" x2="${W-right}" y2="${base}" stroke="#94a3b8"/><polyline points="${points}" fill="none" stroke="#dc2626" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${bars}<text x="${left}" y="20" font-size="12" font-weight="700" fill="#1e3a8a">${esc(t.yLeftTitle)}</text><text x="${W-right}" y="20" text-anchor="end" font-size="12" font-weight="700" fill="#991b1b">${esc(t.yRightTitle)}</text><rect x="${left+20}" y="${H-24}" width="12" height="12" rx="3" fill="#2563eb"/><text x="${left+38}" y="${H-14}" font-size="12" fill="#475569">${esc(t.barLabel)}</text><circle cx="${left+160}" cy="${H-18}" r="5" fill="#dc2626"/><text x="${left+174}" y="${H-14}" font-size="12" fill="#475569">${esc(t.lineLabel)}</text></g>`;
+}
+function renderParetoSection(lang = "zh") {
+  const t = PARETO_I18N[lang] || PARETO_I18N.zh;
+  const sorted = [...PARETO_CATEGORY_DATA].sort((a, b) => b.count - a.count);
+  const total = sorted.reduce((sum, item) => sum + item.count, 0);
+  const catCount = sorted.length;
+  const avg = catCount ? (total / catCount).toFixed(1) : "0.0";
+
+  let running = 0;
+  const rows = sorted.map((item, idx) => {
+    running += item.count;
+    const share = total ? (item.count / total) * 100 : 0;
+    const cumPct = total ? (running / total) * 100 : 0;
+    return {
+      rank: idx + 1,
+      name: lang === "en-AU" ? item.en : item.key,
+      count: item.count,
+      share,
+      cumCount: running,
+      cumPct
+    };
+  });
+
+  const top3Pct = rows.length >= 3 ? rows[2].cumPct.toFixed(1) : (rows[rows.length - 1]?.cumPct.toFixed(1) || "0.0");
+  const isEven = rows.every(r => r.count === rows[0]?.count);
+
+  // 更新標題與 KPI 卡片
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setTxt("uiParetoTitle", t.title);
+  setTxt("uiParetoSubtitle", lang === "en-AU" ? `Data source: Incident summary table  |  Total: ${total}  |  Categories: ${catCount}  |  Dual-axis Pareto analysis` : `數據來源：異常事件統計表  ｜  總件數：${total} 件  ｜  類別數：${catCount} 類  ｜  雙軸 Pareto 統計分析`);
+  setTxt("uiParetoBadge", t.badge);
+  setTxt("uiParetoKpi1Label", t.kpi1);
+  setTxt("uiParetoKpi2Label", t.kpi2);
+  setTxt("uiParetoKpi3Label", t.kpi3);
+  setTxt("uiParetoKpi4Label", t.kpi4);
+  setTxt("paretoKpiTotal", `${total} ${t.unitCase}`);
+  setTxt("paretoKpiCats", `${catCount} ${t.unitCat}`);
+  setTxt("paretoKpiAvg", `${avg} ${t.unitCase}`);
+  setTxt("paretoKpiTop3", `${top3Pct}%`);
+
+  const insightEl = document.getElementById("uiParetoInsight");
+  if (insightEl) insightEl.innerHTML = t.insight(top3Pct, isEven);
+
+  // 更新摘要表格
+  const thead = document.getElementById("paretoTableHead");
+  const tbody = document.getElementById("paretoTableBody");
+  if (thead && tbody) {
+    thead.innerHTML = `<tr>${t.headers.map((h, i) =>
+      `<th class="px-4 py-2.5 font-semibold whitespace-nowrap ${i === 1 ? "text-left" : "text-center"}">${h}</th>`
+    ).join("")}</tr>`;
+
+    tbody.innerHTML = rows.map(r => `
+      <tr class="hover:bg-slate-50 transition">
+        <td class="px-4 py-2.5 text-center font-medium text-slate-700">${r.rank}</td>
+        <td class="px-4 py-2.5 text-left font-medium text-slate-900">${r.name}</td>
+        <td class="px-4 py-2.5 text-center text-slate-700">${r.count}</td>
+        <td class="px-4 py-2.5 text-center text-slate-700">${r.share.toFixed(1)}%</td>
+        <td class="px-4 py-2.5 text-center text-slate-700">${r.cumCount}</td>
+        <td class="px-4 py-2.5 text-center font-semibold text-rose-600">${r.cumPct.toFixed(1)}%</td>
+      </tr>
+    `).join("") + `
+      <tr class="bg-slate-100/80 font-bold text-slate-900">
+        <td class="px-4 py-2.5 text-center">-</td>
+        <td class="px-4 py-2.5 text-left">${t.totalRow}</td>
+        <td class="px-4 py-2.5 text-center">${total}</td>
+        <td class="px-4 py-2.5 text-center">100.0%</td>
+        <td class="px-4 py-2.5 text-center">-</td>
+        <td class="px-4 py-2.5 text-center">-</td>
+      </tr>
+    `;
+  }
+
+  renderParetoSvg(rows, t);
+
+  // Chart.js 保留作為進階互動層
+  const canvas = document.getElementById("chartParetoCategory");
+  if (!canvas) return;
+  if (paretoChartInstance) paretoChartInstance.destroy();
+
+  paretoChartInstance = new Chart(canvas.getContext("2d"), {
+    type: "bar",
+    data: {
+      labels: rows.map(r => r.name),
+      datasets: [
+        {
+          type: "bar",
+          label: t.barLabel,
+          data: rows.map(r => r.count),
+          yAxisID: "y",
+          backgroundColor: "#2563eb",
+          hoverBackgroundColor: "#1d4ed8",
+          borderRadius: { topLeft: 6, topRight: 6 },
+          barPercentage: 0.52,
+          categoryPercentage: 0.72,
+          order: 2
+        },
+        {
+          type: "line",
+          label: t.lineLabel,
+          data: rows.map(r => Number(r.cumPct.toFixed(1))),
+          yAxisID: "y1",
+          borderColor: "#dc2626",
+          backgroundColor: "#dc2626",
+          borderWidth: 3,
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          pointBackgroundColor: "#dc2626",
+          pointBorderColor: "#ffffff",
+          pointBorderWidth: 2,
+          tension: 0.08,
+          order: 1
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 26, right: 12, left: 6, bottom: 4 } },
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          position: "top",
+          align: "start",
+          labels: {
+            usePointStyle: true,
+            padding: 16,
+            font: { family: "'Inter', 'Noto Sans TC', sans-serif", size: 12, weight: "600" },
+            color: "#334155"
+          }
+        },
+        tooltip: {
+          backgroundColor: "#0f172a",
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: {
+            label(ctx) {
+              return ctx.datasetIndex === 0
+                ? `${ctx.dataset.label}: ${ctx.parsed.y} ${t.unitCase}`
+                : `${ctx.dataset.label}: ${ctx.parsed.y}%`;
+            }
+          }
+        },
+        paretoOverlayPlugin: {
+          ruleLabel: t.ruleLabel,
+          unitCase: t.unitCase
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: "#1e293b",
+            font: { family: "'Inter', 'Noto Sans TC', sans-serif", size: 13, weight: "600" }
+          }
+        },
+        y: {
+          type: "linear",
+          position: "left",
+          beginAtZero: true,
+          suggestedMax: Math.max(total, 4),
+          ticks: { stepSize: 1, color: "#475569", font: { size: 12 } },
+          title: {
+            display: true,
+            text: t.yLeftTitle,
+            color: "#1e3a8a",
+            font: { family: "'Inter', 'Noto Sans TC', sans-serif", size: 12, weight: "700" }
+          },
+          grid: { color: "#e2e8f0" }
+        },
+        y1: {
+          type: "linear",
+          position: "right",
+          min: 0,
+          max: 100,
+          ticks: {
+            stepSize: 20,
+            color: "#991b1b",
+            font: { size: 12 },
+            callback: v => `${v}%`
+          },
+          title: {
+            display: true,
+            text: t.yRightTitle,
+            color: "#991b1b",
+            font: { family: "'Inter', 'Noto Sans TC', sans-serif", size: 12, weight: "700" }
+          },
+          grid: { drawOnChartArea: false }
+        }
+      }
+    },
+    plugins: [paretoOverlayPlugin]
+  });
+
+  if (window.lucide) lucide.createIcons();
+}
+
+
+      window.renderParetoSection = renderParetoSection;
       renderAll();
       updateCurrentDateTime();
       window.setInterval(updateCurrentDateTime, 1000);
@@ -1727,3 +2214,17 @@
   </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
