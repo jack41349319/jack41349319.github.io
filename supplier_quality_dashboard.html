@@ -80,6 +80,19 @@
       .dashboard-header,
       .dashboard-header::after { animation: none; }
     }
+    body.dashboard-locked { overflow: hidden; }
+    body.dashboard-locked > :not(#dashboardLock) { visibility: hidden; }
+    #dashboardLock { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1.25rem; background: linear-gradient(135deg, rgba(15, 23, 42, .96), rgba(23, 63, 87, .97)); }
+    #dashboardLock[hidden] { display: none; }
+    .dashboard-lock-card { width: min(100%, 28rem); padding: 2rem; border: 1px solid rgba(148, 163, 184, .35); border-radius: 1.25rem; background: rgba(255, 255, 255, .98); box-shadow: 0 24px 60px rgba(2, 8, 23, .35); color: #0f172a; }
+    .dashboard-lock-card h1 { margin: 0; font-size: 1.35rem; font-weight: 800; }
+    .dashboard-lock-card p { margin: .65rem 0 1.25rem; color: #475569; line-height: 1.6; }
+    .dashboard-lock-card label { display: block; margin-bottom: .4rem; font-size: .9rem; font-weight: 700; }
+    .dashboard-lock-card input { width: 100%; box-sizing: border-box; padding: .75rem .85rem; border: 1px solid #cbd5e1; border-radius: .65rem; font: inherit; outline: none; }
+    .dashboard-lock-card input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .16); }
+    .dashboard-lock-card button { width: 100%; margin-top: .85rem; padding: .75rem 1rem; border: 0; border-radius: .65rem; background: #2563eb; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+    .dashboard-lock-card button:hover { background: #1d4ed8; }
+    #dashboardLockMessage { min-height: 1.4em; margin: .65rem 0 0; color: #b91c1c; font-size: .85rem; }
     .photo-thumb {
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
@@ -126,6 +139,16 @@
     @media (max-width:640px) { #paretoSection.pareto-report .pareto-report-preview { text-align:left; } }</style>
 </head>
 <body class="min-h-screen antialiased">
+  <div id="dashboardLock" role="dialog" aria-modal="true" aria-labelledby="dashboardLockTitle">
+    <form id="dashboardLockForm" class="dashboard-lock-card" autocomplete="off">
+      <h1 id="dashboardLockTitle">儀表板瀏覽驗證 <span lang="en-AU">/ Dashboard access</span></h1>
+      <p>此儀表板需要輸入共用密碼才能瀏覽。<br><span lang="en-AU">Enter the shared password to view this dashboard.</span></p>
+      <label for="dashboardPassword">共用密碼 <span lang="en-AU">/ Shared password</span></label>
+      <input id="dashboardPassword" name="password" type="password" inputmode="numeric" required autofocus aria-describedby="dashboardLockMessage" />
+      <button type="submit">進入儀表板 <span lang="en-AU">/ Enter dashboard</span></button>
+      <p id="dashboardLockMessage" role="status" aria-live="polite"></p>
+    </form>
+  </div>
   <!-- Top Header -->
   <header class="dashboard-header sticky top-0 z-30 text-white border-b border-blue-950/60 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -146,13 +169,17 @@
           <i data-lucide="languages" class="w-4 h-4 text-blue-400"></i>
           <span id="uiLangLabel">EN</span>
         </button>
-        <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium border border-slate-700 transition">
+        <button id="btnExportCsv" type="button" hidden style="display: none !important;" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium border border-slate-700 transition">
           <i data-lucide="download" class="w-4 h-4"></i>
           <span id="uiExportCsv">匯出 CSV</span>
         </button>
         <button id="btnResetFilters" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-medium transition">
           <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
           <span id="uiResetFilters">重置篩選</span>
+        </button>
+        <button id="btnDashboardLock" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium border border-slate-700 transition" title="鎖定儀表板 / Lock dashboard">
+          <i data-lucide="lock-keyhole" class="w-4 h-4"></i>
+          <span>鎖定 Lock</span>
         </button>
       </div>
     </div>
@@ -2230,7 +2257,34 @@ function renderParetoSection(lang = "zh") {
       window.setInterval(updateCurrentDateTime, 1000);
     });
   </script>
-</body>
+  <script>
+    (() => {
+      const PASSWORD_HASH = "652e2ac974b692dca0ff4117a6ae31f37caa78daef4b584b7447824e918cdaf2";
+      const SESSION_KEY = "edx-supplier-quality-dashboard-unlocked";
+      const lock = document.getElementById("dashboardLock");
+      const form = document.getElementById("dashboardLockForm");
+      const input = document.getElementById("dashboardPassword");
+      const message = document.getElementById("dashboardLockMessage");
+      document.body.classList.add("dashboard-locked");
+      const toHex = (buffer) => Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, "0")).join("");
+      const hashPassword = async (value) => toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+      const unlock = () => { sessionStorage.setItem(SESSION_KEY, "1"); document.body.classList.remove("dashboard-locked"); lock.hidden = true; };
+      if (sessionStorage.getItem(SESSION_KEY) === "1") unlock();
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault(); message.textContent = "正在驗證… / Verifying…";
+        try {
+          const valid = (await hashPassword(input.value)) === PASSWORD_HASH;
+          if (valid) { input.value = ""; message.textContent = ""; unlock(); }
+          else { input.value = ""; message.textContent = "密碼不正確，請重新輸入。 / Incorrect password. Please try again."; input.focus(); }
+        } catch { message.textContent = "目前無法完成驗證，請重新載入頁面。 / Unable to verify. Please reload the page."; }
+      });
+    })();
+  </script>  <script>
+    document.getElementById("btnDashboardLock").addEventListener("click", () => {
+      sessionStorage.removeItem("edx-supplier-quality-dashboard-unlocked");
+      window.location.reload();
+    });
+  </script></body>
 </html>
 
 
